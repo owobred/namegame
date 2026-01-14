@@ -90,6 +90,33 @@ class NameStealGame:
     def add_player(self, id: PlayerId, name: str):
         self.players[id] = Player(id, name)
 
+    @staticmethod
+    def calculate_probability(stealer_name: str, victim_name: str) -> float:
+        return max(
+            min(
+                (
+                    (
+                        math.e
+                        ** (
+                            0.1
+                            * len([letter for letter in victim_name if letter != " "])
+                        )
+                        / 2
+                    )
+                    * (
+                        math.e
+                        ** (
+                            -0.1
+                            * len([letter for letter in stealer_name if letter != " "])
+                        )
+                        / 2
+                    )
+                ),
+                1,
+            ),
+            0,
+        )
+
     def try_steal_letter(
         self,
         stealer_id: PlayerId,
@@ -145,18 +172,12 @@ class NameStealGame:
         ):
             raise NameLengthOutOfRange()
 
-        if (victim_player.name[steal_from_letter_index].letter == " "):
+        if victim_player.name[steal_from_letter_index].letter == " ":
             raise InvalidLetterToStealException("cannot steal whitespace")
 
-        success_chance = max(
-            min(
-                (
-                    (math.e ** (0.1 * len(victim_player.name)) / 2)
-                    * (math.e ** (-0.1 * len(stealer_player.name)) / 2)
-                ),
-                1,
-            ),
-            0,
+        success_chance = self.calculate_probability(
+            "".join(letter.letter for letter in stealer_player.name),
+            "".join(letter.letter for letter in victim_player.name),
         )
 
         stealer_player.steal_cooldown_expires_at = (
@@ -177,3 +198,19 @@ class NameStealGame:
 
     def get_name(self, player_id: PlayerId) -> str:
         return "".join(letter.letter for letter in self.players[player_id].name)
+
+    def get_steal_cooldown(self, player_id: PlayerId) -> Optional[datetime]:
+        player = self.players.get(player_id)
+
+        if player is None:
+            return None
+
+        return player.steal_cooldown_expires_at
+
+    def get_protection_expires(self, player_id: PlayerId) -> Optional[datetime]:
+        player = self.players.get(player_id)
+
+        if player is None:
+            return None
+
+        return player.protection_expires_at
